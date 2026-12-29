@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="neo">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staleks — Classic Atari ST Strategy</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header & Controls -->
+    <header class="top-bar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true"></div>
+        <div class="brand-text">
+          <h1 class="brand-title">Staleks</h1>
+          <span class="brand-sub">ATARI ST TRIBUTE • 1986 → 2026</span>
+        </div>
+      </div>
+
+      <div class="top-controls">
+        <button id="btn-theme" class="pill-btn" type="button" title="Switch display mode (Neo-ST / SM124 Monochrome)">
+          <span class="pill-dot"></span>
+          <span id="label-theme">Neo-ST</span>
+        </button>
+        <button id="btn-safeguard" class="pill-btn active" type="button" aria-pressed="true" title="Highlight lethal adjacent tiles and block accidental fatal steps">
+          <span class="pill-dot"></span>
+          <span>Safe Guard: <strong id="label-safeguard">ON</strong></span>
+        </button>
+        <button id="btn-sound" class="pill-btn active" type="button" aria-pressed="true" title="Toggle synthesized retro sound effects">
+          <span class="pill-dot"></span>
+          <span>Sound: <strong id="label-sound">ON</strong></span>
+        </button>
+        <button id="btn-help" class="pill-btn" type="button" title="Rules and keyboard controls (?)">
+          <span>Help</span>
+        </button>
+        <label class="pill-select" title="Game ruleset mode">
+          <span>Mode</span>
+          <select id="select-mode" aria-label="Game mode">
+            <option value="classic">Classic ST</option>
+            <option value="deterministic">Deterministic</option>
+            <option value="tactical">Tactical</option>
+          </select>
+        </label>
+        <label class="pill-select" title="Starting wave for New Game">
+          <span>Start Wave</span>
+          <select id="select-start-level" aria-label="Starting wave"></select>
+        </label>
+        <button id="btn-newgame" class="pill-btn primary" type="button" title="Start a fresh game">
+          <span>New Game</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- HUD Strip -->
+    <section class="hud-strip" aria-label="Game status">
+      <div class="hud-stats">
+        <div class="stat-card">
+          <span class="stat-label">LEVEL</span>
+          <span id="hud-level" class="stat-value">1</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">SCORE</span>
+          <span id="hud-score" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">BEST</span>
+          <span id="hud-best" class="stat-value">0</span>
+        </div>
+        <div class="stat-card">
+          <span class="stat-label">DALEKS</span>
+          <span id="hud-daleks" class="stat-value">5</span>
+        </div>
+        <div class="stat-card sonic-card" id="hud-sonic-card">
+          <span class="stat-label">SONIC</span>
+          <span id="hud-sonic" class="stat-value">1</span>
+        </div>
+        <div class="stat-card blink-card hidden" id="hud-blink-card">
+          <span class="stat-label">BLINK</span>
+          <span id="hud-blink" class="stat-value">0</span>
+        </div>
+      </div>
+      <div class="hud-ticker" id="hud-ticker" aria-live="polite">
+        Outmaneuver the Daleks — lure them into crashing into each other or scrap heaps.
+      </div>
+    </section>
+
+    <!-- Main Game Stage -->
+    <main class="stage-wrap">
+      <div class="stage-frame" id="stage-frame">
+        <div class="gem-titlebar" aria-hidden="true">
+          <span class="gem-close">■</span>
+          <span class="gem-title">STALEKS.PRG — SECTOR GRID 28×18</span>
+          <span class="gem-info">68000</span>
+        </div>
+        <div class="canvas-holder" id="canvas-holder">
+          <canvas id="game-canvas" aria-label="Staleks 28 by 18 tactical grid"></canvas>
+          <div class="scanlines" aria-hidden="true"></div>
+        </div>
+
+        <!-- Title / Ready Overlay -->
+        <div class="stage-overlay" id="overlay-start">
+          <div class="overlay-card">
+            <div class="overlay-badge">ATARI ST 1986 CLASSIC REIMAGINED</div>
+            <h2>Staleks</h2>
+            <p class="overlay-desc">
+              You are surrounded by relentless Daleks on a 28×18 grid. Every step you take, they take one step closer. You have no gun — survive by tricking them into colliding with each other or smoldering scrap heaps.
+            </p>
+            <div class="controls-mini-grid">
+              <div><kbd>Arrows</kbd> / <kbd>Numpad</kbd> / <kbd>Click</kbd><span>Move 1 step</span></div>
+              <div><kbd>5</kbd> / <kbd>.</kbd> / <kbd>Space</kbd><span>Wait 1 turn</span></div>
+              <div><kbd>S</kbd><span>Sonic Screwdriver (1/wave)</span></div>
+              <div><kbd>T</kbd><span>Targeted Blink / Teleport</span></div>
+              <div><kbd>L</kbd><span>Last Stand (2× points!)</span></div>
+            </div>
+            <div class="start-options-group">
+              <label class="start-level-row">
+                <span>Game Mode</span>
+                <select id="start-overlay-mode" aria-label="Game mode">
+                  <option value="classic">Classic 1986 ST (Recommended)</option>
+                  <option value="deterministic">Deterministic Waves</option>
+                  <option value="tactical">Tactical (Pillars + Blink)</option>
+                </select>
+              </label>
+              <p class="mode-desc" id="start-mode-desc">
+                Pure 1986 Atari ST rules: random Dalek scatter and risky random Teleport.
+              </p>
+              <label class="start-level-row">
+                <span>Starting Wave</span>
+                <select id="start-overlay-level" aria-label="Starting wave"></select>
+              </label>
+            </div>
+            <div class="overlay-actions">
+              <button id="btn-play-start" class="action-cta" type="button">Enter Arena</button>
+              <button id="btn-open-help-start" class="pill-btn" type="button">Full Rules &amp; High Scores</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wave Clear Overlay -->
+        <div class="stage-overlay hidden" id="overlay-clear">
+          <div class="overlay-card compact">
+            <div class="overlay-badge success">SECTOR CLEARED</div>
+            <h2 id="clear-title">Wave 1 Complete!</h2>
+            <div class="bonus-breakdown" id="clear-breakdown"></div>
+            <div class="overlay-actions">
+              <button id="btn-next-wave" class="action-cta" type="button">Next Wave <kbd>Enter</kbd></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Bottom Tactical Action Bar -->
+    <footer class="action-bar">
+      <button id="act-wait" class="tac-btn" type="button" title="Stay on current tile for 1 turn">
+        <span class="tac-name">Wait</span>
+        <span class="tac-keys"><kbd>5</kbd> <kbd>.</kbd> <kbd>Space</kbd></span>
+      </button>
+      <button id="act-sonic" class="tac-btn sonic" type="button" title="Vaporize all adjacent Daleks (1 charge per wave)">
+        <span class="tac-name">Sonic Screwdriver <span class="badge-count" id="btn-sonic-count">1</span></span>
+        <span class="tac-keys"><kbd>S</kbd></span>
+      </button>
+      <button id="act-teleport" class="tac-btn teleport" type="button" title="In Tactical mode: click a highlighted safe tile to Blink. In Classic/Deterministic: risky random Teleport.">
+        <span class="tac-name"><span id="act-teleport-label">Teleport</span> <span class="badge-count hidden" id="btn-blink-count">0</span></span>
+        <span class="tac-keys"><kbd>T</kbd></span>
+      </button>
+      <button id="act-laststand" class="tac-btn laststand" type="button" title="Hold your ground until wave clears or doom — earns 2× Dalek points">
+        <span class="tac-name">Last Stand <span class="badge-mult">2×</span></span>
+        <span class="tac-keys"><kbd>L</kbd></span>
+      </button>
+    </footer>
+  </div>
+
+  <!-- Help & Rules Modal -->
+  <div class="modal-backdrop hidden" id="modal-help" role="dialog" aria-modal="true" aria-labelledby="help-heading">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="help-heading">How to Play Staleks</h2>
+        <button id="btn-close-help" class="icon-close" type="button" aria-label="Close help">✕</button>
+      </div>
+      <div class="modal-body">
+        <p>
+          Inspired by the 1986 Atari ST turn-based classic <em>Daleks</em>, <strong>Staleks</strong> pits your wits against waves of relentless pursuers on a 28×18 tactical arena.
+        </p>
+        <div class="help-columns">
+          <div>
+            <h3>Core Rules</h3>
+            <ul>
+              <li><strong>Game Modes:</strong> <em>Classic ST</em> (Recommended) is pure 1986 Atari ST rules: random Dalek scatter &amp; risky random Teleport. <em>Deterministic</em> uses reproducible wave formations with classic Teleport. <em>Tactical</em> adds 2–4 Arena Pillars and Targeted Blink (<kbd>T</kbd>, click any safe highlighted tile; 3+ multi-crashes earn +1 charge, max 3).</li>
+              <li><strong>Simultaneous Pursuit:</strong> Every time you move, wait, sonic, or blink/teleport, every living Dalek moves 1 tile straight toward you (orthogonal or diagonal).</li>
+              <li><strong>Destroy Daleks:</strong> Lure two or more Daleks onto the same tile so they smash into a smoldering <strong>Scrap Heap</strong> (+10 pts each), or lure Daleks into an existing heap (+10 pts).</li>
+              <li><strong>Sonic Screwdriver (<kbd>S</kbd>):</strong> Vaporizes every Dalek adjacent to you (leaves no heap). 1 charge per wave; +25 bonus if saved!</li>
+              <li><strong>Teleport (<kbd>T</kbd>):</strong> Unlimited emergency jump to a random empty tile — beware, Daleks still move immediately afterward.</li>
+              <li><strong>Last Stand (<kbd>L</kbd>):</strong> Stand completely still until the wave ends or you are caught. Every Dalek destroyed during Last Stand scores <strong>2× (+20 pts)</strong>!</li>
+              <li><strong>Safe Guard:</strong> Highlights lethal adjacent tiles and blocks accidental suicide steps (toggle off for classic hardcore mode).</li>
+            </ul>
+          </div>
+          <div>
+            <h3>Controls</h3>
+            <ul class="key-list">
+              <li><kbd>Mouse / Touch</kbd> Hover to preview step; click/tap to move (click yourself to Wait).</li>
+              <li><kbd>Numpad 1–9</kbd> 8-way movement (<kbd>5</kbd> = Wait).</li>
+              <li><kbd>Arrow Keys</kbd> Move N / S / E / W.</li>
+              <li><kbd>H J K</kbd> &amp; <kbd>Y U B N</kbd> Vi-keys movement (<kbd>L</kbd> is Last Stand).</li>
+              <li><kbd>.</kbd> or <kbd>Space</kbd> Wait 1 turn.</li>
+              <li><kbd>S</kbd> Sonic Screwdriver • <kbd>T</kbd> Teleport • <kbd>L</kbd> Last Stand.</li>
+            </ul>
+            <h3>Local Leaderboard</h3>
+            <div class="lb-tabs" id="help-lb-tabs" role="tablist" aria-label="Leaderboard mode">
+              <button class="lb-tab active" type="button" data-lb-mode="classic">Classic ST</button>
+              <button class="lb-tab" type="button" data-lb-mode="deterministic">Deterministic</button>
+              <button class="lb-tab" type="button" data-lb-mode="tactical">Tactical</button>
+            </div>
+            <div id="help-leaderboard"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div class="modal-backdrop hidden" id="modal-gameover" role="dialog" aria-modal="true" aria-labelledby="gameover-heading">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="gameover-heading" class="danger-text">EXTERMINATED!</h2>
+        <button id="btn-close-gameover" class="icon-close" type="button" aria-label="Close game over">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="gameover-reason" class="gameover-reason">A Dalek caught up with you.</p>
+        <div class="summary-grid">
+          <div class="summary-item"><span>Final Score</span><strong id="go-score">0</strong></div>
+          <div class="summary-item"><span>Wave Reached</span><strong id="go-level">1</strong></div>
+          <div class="summary-item"><span>Daleks Scrapped</span><strong id="go-destroyed">0</strong></div>
+          <div class="summary-item"><span>Turns Survived</span><strong id="go-turns">0</strong></div>
+        </div>
+
+        <form id="highscore-form" class="highscore-form hidden">
+          <label for="hs-name">New Top-5 High Score! Enter Callsign:</label>
+          <div class="hs-input-row">
+            <input id="hs-name" type="text" maxlength="16" placeholder="DOCTOR" autocomplete="off">
+            <button type="submit" class="action-cta small">Save</button>
+          </div>
+        </form>
+
+        <div class="leaderboard-section">
+          <h3>Top Commanders</h3>
+          <div class="lb-tabs" id="go-lb-tabs" role="tablist" aria-label="Leaderboard mode">
+            <button class="lb-tab active" type="button" data-lb-mode="classic">Classic ST</button>
+            <button class="lb-tab" type="button" data-lb-mode="deterministic">Deterministic</button>
+            <button class="lb-tab" type="button" data-lb-mode="tactical">Tactical</button>
+          </div>
+          <div id="go-leaderboard"></div>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-play-again" class="action-cta" type="button">Play Again <kbd>Enter</kbd></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/audio.js"></script>
+  <script src="js/engine.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>
